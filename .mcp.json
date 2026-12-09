@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "capykind": {
+      "type": "http",
+      "url": "https://capykind.com/api/mcp"
+    }
+  }
+}
