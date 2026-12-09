@@ -1,0 +1,16 @@
+{
+  "name": "capykind-plugin",
+  "owner": { "name": "Capykind", "url": "https://capykind.com" },
+  "metadata": { "description": "Capykind job search companions for Claude." },
+  "plugins": [
+    {
+      "name": "capykind",
+      "source": "./",
+      "description": "Five job search companions (Capy, Bobo, Xoxo, Fofo, Momo) plus live Capykind role search.",
+      "version": "0.1.0",
+      "homepage": "https://capykind.com",
+      "license": "MIT",
+      "category": "productivity"
+    }
+  ]
+}
