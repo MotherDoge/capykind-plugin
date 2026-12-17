@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Your job search leak check</title>
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --canvas:#FAF6F0; --panel:#FFFFFF; --text:#3A2E2A; --muted:#6B5D57; --line:#E6DDD6;
+  --terra:#8A4A30; --leak:#C97B5E; --sage:#3F5245; --sage-soft:#EAF0EA; --gold:#D4AF37;
+  --stage:#3A2E2A; --stop:#D6CCC5; --win:#5E7A64; --link-op:.26;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --canvas:#1F1A18; --panel:#2A2321; --text:#F3ECE6; --muted:#BFB1A9; --line:#463B36;
+  --terra:#E7A88F; --leak:#D18F77; --sage:#A9C2AE; --sage-soft:#26332A;
+  --stage:#EFE6DF; --stop:#62554F; --win:#8DB596; --link-op:.32;}}
+[data-theme="dark"]{
+  --canvas:#1F1A18; --panel:#2A2321; --text:#F3ECE6; --muted:#BFB1A9; --line:#463B36;
+  --terra:#E7A88F; --leak:#D18F77; --sage:#A9C2AE; --sage-soft:#26332A;
+  --stage:#EFE6DF; --stop:#62554F; --win:#8DB596; --link-op:.32;}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--canvas);color:var(--text);font:400 16px/1.55 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+main{max-width:1040px;margin:0 auto;padding:28px 20px 56px}
+.brand{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:14px}
+.brand img{width:30px;height:30px;border-radius:50%}
+h1{font:600 clamp(36px,6.2vw,64px)/1.04 "EB Garamond",Georgia,serif;letter-spacing:-.015em;margin:28px 0 12px;max-width:17ch}
+.since{margin:10px 0 0;font-size:15px;color:var(--sage);font-weight:500}
+.lede{color:var(--muted);margin:0;font-size:17px;line-height:1.55;max-width:58ch}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);margin:32px 0 28px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.stat{padding:18px 16px 16px;border-left:1px solid var(--line)}
+.stat:first-child{border-left:0;padding-left:0}
+.stat b{display:block;font:600 clamp(34px,5vw,48px)/1 "EB Garamond",Georgia,serif;font-variant-numeric:lining-nums tabular-nums}
+.stat span{display:block;margin-top:6px;font-size:14px;color:var(--muted)}
+.stat.hot b{color:var(--terra)}
+@media (max-width:640px){.stats{grid-template-columns:1fr 1fr}.stat:nth-child(3){border-left:0;padding-left:0}.stat:nth-child(n+3){border-top:1px solid var(--line)}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:22px 20px 16px}
+#chart{width:100%;min-height:380px;position:relative}
+#chart svg{display:block;width:100%;height:auto;overflow:visible}
+.node rect{cursor:pointer}
+.node text{font:500 13px Inter,sans-serif;fill:var(--text);pointer-events:none}
+.node text .n{font-weight:600}
+.link{fill:none;stroke-opacity:var(--link-op);cursor:pointer;transition:stroke-opacity .15s}
+.link.lk{stroke-opacity:calc(var(--link-op) + .22)}
+.link:hover,.link.on{stroke-opacity:.7}
+.node:focus{outline:none}.node:focus rect{stroke:var(--gold);stroke-width:3}
+#tip{position:absolute;pointer-events:none;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:9px 12px;font-size:14px;box-shadow:0 8px 24px rgba(58,46,42,.14);opacity:0;transition:opacity .1s;max-width:260px;z-index:5}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--muted);margin-top:10px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+h2{font:600 clamp(28px,3.6vw,36px)/1.15 "EB Garamond",Georgia,serif;margin:52px 0 6px}
+.h2sub{color:var(--muted);margin:0 0 18px;font-size:15px}
+.recs{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.recs li{background:var(--sage-soft);border-radius:16px;padding:18px 20px}
+.recs li:first-child{grid-column:1/-1;background:var(--panel);border:2px solid var(--leak)}
+.recs strong{display:block;font:600 18px/1.3 Inter,sans-serif;margin-bottom:4px}
+.recs p{margin:0;font-size:16px;line-height:1.5;color:var(--muted)}
+.recs em{display:block;font-style:normal;font-size:13px;color:var(--sage);margin-top:10px;font-weight:500}
+.recs li:first-child em{color:var(--terra)}
+@media (max-width:640px){.recs{grid-template-columns:1fr}}
+.tools{margin-top:48px;border-top:1px solid var(--line);padding-top:20px;display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.tools .label{color:var(--muted);font-size:14px;margin-right:4px}
+button,.file{min-height:44px;padding:0 18px;border-radius:12px;font:500 15px Inter,sans-serif;cursor:pointer;border:1px solid var(--line);background:var(--panel);color:var(--text);display:inline-flex;align-items:center}
+button.primary{background:var(--terra);border-color:var(--terra);color:#fff}
+[data-theme="dark"] button.primary{background:#B5684C;border-color:#B5684C}
+button:focus-visible,.file:focus-within,select:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.file input{position:absolute;width:1px;height:1px;opacity:0}
+select{min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--text);padding:0 12px;font:15px Inter,sans-serif}
+details{margin-top:14px;border-bottom:1px solid var(--line)}
+summary{cursor:pointer;font-weight:500;padding:12px 0;min-height:44px}
+.more{display:grid;grid-template-columns:1fr 1fr;gap:24px;padding:4px 0 20px}
+@media (max-width:760px){.more{grid-template-columns:1fr}}
+.more h3{font:600 15px Inter,sans-serif;margin:0 0 8px}
+textarea{width:100%;min-height:110px;border:1px solid var(--line);border-radius:12px;background:var(--canvas);color:var(--text);font:12px/1.4 ui-monospace,Menlo,monospace;padding:10px}
+.counts{display:grid;grid-template-columns:repeat(2,1fr);gap:8px 12px}
+.counts label{font-size:13px;color:var(--muted);display:flex;flex-direction:column;gap:4px}
+.counts input{min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--canvas);color:var(--text);font:15px Inter,sans-serif}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
+.err{color:#B3261E;font-size:14px;min-height:18px;margin-top:6px}
+[data-theme="dark"] .err{color:#F2B8B5}
+table{width:100%;border-collapse:collapse;font-size:14px;margin-bottom:16px}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line)}
+th{font-weight:600;color:var(--muted);font-size:13px}
+td.num{text-align:right;font-variant-numeric:tabular-nums}
+.foot{color:var(--muted);font-size:13px;margin-top:24px;max-width:75ch}
+</style>
+</head>
+<body>
+<main>
+  <div class="brand"><img src="__LOGO__" alt="Capykind"><span id="srcTag"></span></div>
+
+  <h1 id="title">Most applications stop before a screen</h1>
+  <p class="lede" id="lede">Hover or tap any band for the numbers.</p>
+  <p class="since" id="since" hidden></p>
+
+  <div class="stats" aria-live="polite">
+    <div class="stat"><b id="sApplied">0</b><span>applications</span></div>
+    <div class="stat"><b id="sPerson">0</b><span>reached a person</span></div>
+    <div class="stat"><b id="sFinal">0</b><span>final rounds</span></div>
+    <div class="stat hot"><b id="sOffer">0</b><span>offers so far</span></div>
+  </div>
+
+  <section class="panel">
+    <div id="chart" role="img" aria-label="Sankey diagram of the job search funnel"><div id="tip" role="status"></div></div>
+    <div class="legend" aria-hidden="true">
+      <span><i style="background:var(--stage)"></i>Moved on</span>
+      <span><i style="background:var(--leak)"></i>Biggest leak</span>
+      <span><i style="background:var(--stop)"></i>Stopped</span>
+      <span><i style="background:var(--win)"></i>Still open or offer</span>
+    </div>
+  </section>
+
+  <section id="recs" aria-labelledby="recsH">
+    <h2 id="recsH">What to change next</h2>
+    <p class="h2sub" id="recsSub"></p>
+    <ul class="recs" id="recList"></ul>
+  </section>
+
+  <div class="tools">
+    <span class="label">See another funnel</span>
+    <label class="file">Open file<input type="file" id="file" accept=".json,application/json"></label>
+    <select id="inbox" aria-label="Which inbox" hidden></select>
+    <button id="mine">Show my funnel again</button>
+  </div>
+  <div class="err" id="jsonErr" role="alert"></div>
+
+  <details>
+    <summary>Paste sankey.json or type counts</summary>
+    <div class="more">
+      <div>
+        <h3>Paste the scanner's sankey.json</h3>
+        <textarea id="json" spellcheck="false" aria-label="sankey.json contents" placeholder='{"inboxes":{"combined":{"links":[...]}}}'></textarea>
+        <div class="row"><button class="primary" id="loadJson">Show this funnel</button></div>
+      </div>
+      <div>
+        <h3>Or type counts</h3>
+        <form id="counts" class="counts">
+          <label>Applications<input type="number" min="0" name="applied" value="" inputmode="numeric"></label>
+          <label>Rejected before a screen<input type="number" min="0" name="rejected" value="" inputmode="numeric"></label>
+          <label>Reached a screen<input type="number" min="0" name="screen" value="" inputmode="numeric"></label>
+          <label>Reached a take-home<input type="number" min="0" name="assessment" value="" inputmode="numeric"></label>
+          <label>Reached a final round<input type="number" min="0" name="final" value="" inputmode="numeric"></label>
+          <label>Offers<input type="number" min="0" name="offer" value="" inputmode="numeric"></label>
+        </form>
+        <div class="row"><button id="drawCounts">Draw from these counts</button></div>
+        <div class="err" id="countErr" role="alert"></div>
+      </div>
+    </div>
+  </details>
+  <details>
+    <summary>Numbers behind the chart</summary>
+    <table id="tbl"><thead><tr><th>From</th><th>To</th><th style="text-align:right">Applications</th><th style="text-align:right">Share</th></tr></thead><tbody></tbody></table>
+  </details>
+
+  <p class="foot" id="foot">Counts only. Nothing you load here is saved or sent. Mail can miss applications that sent no receipt and replies that came by phone or LinkedIn, so treat the numbers as a floor. The rules of thumb are simple guides, not industry data.</p>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/d3-sankey@0.12.3/dist/d3-sankey.min.js"></script>
+<script>
+(function(){
+const STAGES=["Applied","Screen or interview","Assessment","Final round","Offer"];
+const STAGE_WORD={"Applied":"applying","Screen or interview":"a screen","Assessment":"a take-home","Final round":"a final round","Offer":"an offer"};
+const isEnd=n=>!STAGES.includes(n);
+const isOpen=n=>/^Still in process/.test(n);
+let state={links:[],source:"mine",inboxes:null,tracker:false};
+const DATA=__DATA__;
+const MINE={note:DATA.source,inboxes:{combined:{links:DATA.links}}};
+
+function countsToLinks(c){
+  const n=k=>Math.max(0,Math.floor(Number(c[k])||0));
+  const applied=n("applied"),rej=n("rejected");
+  const chain=[["Screen or interview",n("screen")],["Assessment",n("assessment")],["Final round",n("final")],["Offer",n("offer")]].filter(s=>s[1]>0);
+  if(!applied) throw new Error("Type how many applications you sent.");
+  let prev=["Applied",applied],links=[];
+  const NICE={"Applied":"applications","Screen or interview":"screens","Assessment":"take-homes","Final round":"final rounds","Offer":"offers"};
+  {let p=prev;for(const s of chain){ if(s[1]>p[1]) throw new Error("You typed more "+NICE[s[0]]+" than "+NICE[p[0]]+"."); p=s; }}
+  const first=chain.length?chain[0][1]:0;
+  if(rej>applied-first) throw new Error("Rejections before a screen can't be more than applications that didn't reach one.");
+  if(rej) links.push({source:"Applied",target:"Rejected, no screen",value:rej});
+  if(applied-first-rej>0) links.push({source:"Applied",target:"No reply yet",value:applied-first-rej});
+  for(const s of chain){
+    links.push({source:prev[0],target:s[0],value:s[1]});
+    prev=s;
+  }
+  // stops after each reached stage
+  for(let i=0;i<chain.length;i++){
+    const here=chain[i],next=chain[i+1];
+    if(here[0]==="Offer") continue;
+    const left=here[1]-(next?next[1]:0);
+    if(left>0) links.push({source:here[0],target:"Stopped after "+here[0].toLowerCase(),value:left});
+  }
+  return links;
+}
+
+function build(links){
+  const names=[];links.forEach(l=>{[l.source,l.target].forEach(x=>{if(!names.includes(x))names.push(x)})});
+  names.sort((a,b)=>{const ia=STAGES.indexOf(a),ib=STAGES.indexOf(b);return (ia<0?99:ia)-(ib<0?99:ib)});
+  return {nodes:names.map(name=>({name})),links:links.filter(l=>l.value>0).map(l=>({source:names.indexOf(l.source),target:names.indexOf(l.target),value:l.value}))};
+}
+
+function findLeak(links){
+  const inflow={},drop={},cont={};
+  links.forEach(l=>{
+    if(isOpen(l.target)) {} else if(isEnd(l.target)) drop[l.source]=(drop[l.source]||0)+l.value; else cont[l.source]=(cont[l.source]||0)+l.value;
+    inflow[l.target]=(inflow[l.target]||0)+l.value;
+  });
+  const total=links.filter(l=>l.source==="Applied").reduce((a,l)=>a+l.value,0);
+  let best=null;
+  Object.keys(drop).forEach(s=>{ if(!best||drop[s]>drop[best]) best=s; });
+  const size=s=>s==="Applied"?total:(inflow[s]||0);
+  // weakest step among later stages (conversion of those who reached it)
+  let weak=null;
+  STAGES.slice(1,4).forEach(s=>{ if(size(s)>=3){ const r=(cont[s]||0)/size(s); if(!weak||r<weak.r) weak={s,r}; } });
+  return {stage:best,dropped:best?drop[best]:0,reached:best?size(best):0,total,weak,offers:inflow["Offer"]||0,finals:inflow["Final round"]||0};
+}
+
+
+const fmt=d3.format(","),pct=v=>Math.round(v*100)+"%";
+const short=n=>n.replace("Screen or interview","Screen").replace(" after screen or interview"," after screen").replace("Ended over sponsorship","Ended on sponsorship").replace("Still in process","Still open").replace("Stopped after screen or interview","Stopped after screen");
+
+const tiny=s=>s.replace(" after final round"," at final").replace("Ended on sponsorship at final","Sponsorship, final").replace("Ended on sponsorship","Sponsorship").replace(" after screen","").replace("You withdrew","Withdrew");
+function render(){
+  const links=state.links, g=build(links);
+  const box=document.getElementById("chart");
+  const W=Math.max(320,box.clientWidth), narrow=W<620;
+  const H=narrow?440:460, padR=narrow?170:240;
+  d3.select(box).select("svg").remove();
+  const svg=d3.select(box).append("svg").attr("viewBox",[0,0,W,H]).attr("aria-hidden","true");
+  const sk=d3.sankey().nodeWidth(12).nodePadding(narrow?14:20).nodeAlign(d3.sankeyLeft).nodeSort(null).extent([[2,8],[W-padR,H-8]]);
+  const {nodes,links:L}=sk({nodes:g.nodes.map(d=>Object.assign({},d)),links:g.links.map(d=>Object.assign({},d))});
+  const leak=findLeak(links);
+  const isLeak=l=>l.source.name===leak.stage&&isEnd(l.target.name)&&!isOpen(l.target.name);
+  const col=n=>(n.name==="Offer"||isOpen(n.name))?"var(--win)":isEnd(n.name)?"var(--stop)":"var(--stage)";
+  const linkCol=l=>isLeak(l)?"var(--leak)":(l.target.name==="Offer"||isOpen(l.target.name))?"var(--win)":isEnd(l.target.name)?"var(--stop)":"var(--stage)";
+  const tip=document.getElementById("tip");
+  const show=(html,x,y)=>{tip.innerHTML=html;tip.style.opacity=1;const r=box.getBoundingClientRect();let left=x-r.left+12,top=y-r.top+12;if(left>r.width-270)left=x-r.left-270;tip.style.left=Math.max(0,left)+"px";tip.style.top=top+"px";};
+  const hide=()=>{tip.style.opacity=0;svg.selectAll(".link").classed("on",false)};
+  const linkHtml=l=>`<b>${short(l.source.name)} to ${short(l.target.name).toLowerCase()}</b><br>${fmt(l.value)} applications, ${pct(l.value/l.source.value)} of ${l.source.name==="Applied"?"all":"those at this stage"}`;
+  const nodeHtml=n=>{
+    if(isEnd(n.name)) return `<b>${short(n.name)}</b><br>${fmt(n.value)} applications ended here`;
+    const out=d3.sum(n.sourceLinks.filter(l=>!isEnd(l.target.name)),l=>l.value);
+    return `<b>${short(n.name)}</b><br>${fmt(n.value)} applications`+(n.name==="Offer"?"":`<br>${fmt(out)} went further (${pct(out/n.value||0)})`);
+  };
+  svg.append("g").selectAll("path").data(L).join("path").attr("class",d=>"link"+(isLeak(d)?" lk":""))
+    .attr("d",d3.sankeyLinkHorizontal()).style("stroke",linkCol).attr("stroke-width",d=>Math.max(1.5,d.width))
+    .on("mousemove",(e,d)=>{d3.select(e.currentTarget).classed("on",true);show(linkHtml(d),e.clientX,e.clientY)})
+    .on("mouseleave",hide).on("click",(e,d)=>show(linkHtml(d),e.clientX,e.clientY));
+  const node=svg.append("g").selectAll("g").data(nodes).join("g").attr("class","node")
+    .attr("tabindex",0).attr("role","button").attr("aria-label",d=>short(d.name)+": "+d.value+" applications");
+  node.append("rect").attr("x",d=>d.x0).attr("y",d=>d.y0).attr("height",d=>Math.max(2,d.y1-d.y0)).attr("width",d=>d.x1-d.x0).attr("rx",3).style("fill",col);
+  const lab=node.append("text").attr("x",d=>d.x1+7).attr("y",d=>(d.y0+d.y1)/2).attr("dy","0.35em");
+  lab.append("tspan").attr("class","n").text(d=>fmt(d.value)+" ");
+  lab.append("tspan").text(d=>narrow?tiny(short(d.name)):short(d.name));
+  const hl=(e,d)=>{svg.selectAll(".link").classed("on",l=>l.source===d||l.target===d);const r=e.currentTarget.getBoundingClientRect();show(nodeHtml(d),e.clientX||r.right,e.clientY||r.top)};
+  node.on("mousemove",hl).on("mouseleave",hide).on("click",hl).on("focus",hl).on("blur",hide);
+
+  const share=leak.reached?leak.dropped/leak.reached:0;
+  document.getElementById("title").textContent=leak.stage==="Applied"
+    ?`${pct(share)} of ${state.source==="mine"?"your ":""}applications stop before a screen`
+    :`Most applications stop after ${STAGE_WORD[leak.stage]}`;
+  const person=d3.sum(links.filter(l=>l.source==="Applied"&&!isEnd(l.target)),l=>l.value);
+  document.getElementById("sApplied").textContent=fmt(leak.total);
+  document.getElementById("sPerson").textContent=fmt(person);
+  document.getElementById("sFinal").textContent=fmt(leak.finals);
+  document.getElementById("sOffer").textContent=fmt(leak.offers);
+  document.getElementById("lede").textContent=leak.stage==="Applied"
+    ?`${fmt(leak.dropped)} of ${fmt(leak.total)} got a rejection or no reply before anyone spoke to you. That first step is where a change moves the most. Hover or tap the bands for numbers.`
+    :`${fmt(leak.dropped)} of ${fmt(leak.reached)} that reached ${STAGE_WORD[leak.stage]} stopped there. Hover or tap the bands for numbers.`;
+  const mine=state.source==="mine";
+  if(mine){
+    document.getElementById("title").textContent=DATA.summary.headline.title;
+    document.getElementById("lede").textContent=DATA.summary.headline.lede+" Hover or tap the bands for numbers.";
+    document.getElementById("sPerson").textContent=fmt(DATA.summary.counts.person);
+  }
+  const since=document.getElementById("since");
+  since.textContent=mine?(DATA.since||""):"";since.hidden=!since.textContent;
+  document.getElementById("recs").hidden=!mine;
+
+  const tb=document.querySelector("#tbl tbody");tb.innerHTML="";
+  L.forEach(l=>{const tr=document.createElement("tr");tr.innerHTML=`<td>${short(l.source.name)}</td><td>${short(l.target.name)}</td><td class="num">${fmt(l.value)}</td><td class="num">${pct(l.value/l.source.value)}</td>`;tb.appendChild(tr)});
+}
+
+function useInbox(key){
+  const box=state.inboxes[key];
+  if(!box||!Array.isArray(box.links)||!box.links.length) throw new Error("That inbox has no links to draw.");
+  state.links=box.links.map(l=>({source:String(l.source),target:String(l.target),value:Number(l.value)||0}));
+  render();
+}
+function loadJsonText(txt,source){
+  const err=document.getElementById("jsonErr");err.textContent="";
+  let data;
+  try{data=JSON.parse(txt)}catch(e){err.textContent="That isn't valid JSON. Open the whole sankey.json file and try again.";return}
+  const inboxes=data&&data.inboxes?data.inboxes:(data&&data.links?{combined:data}:null);
+  if(!inboxes||!Object.keys(inboxes).length){err.textContent="No inboxes found in that file. Check it's the scanner's sankey.json.";return}
+  state.inboxes=inboxes;state.tracker=/tracker/i.test(String(data.note||""));state.source=source||"file";
+  document.getElementById("srcTag").textContent=state.source==="mine"?DATA.label:(state.tracker?"From the file you opened: mail and tracker":"From the file you opened: mail only");
+  const sel=document.getElementById("inbox");sel.innerHTML="";
+  const keys=Object.keys(inboxes).sort((a,b)=>a==="combined"?-1:b==="combined"?1:a.localeCompare(b));
+  keys.forEach(k=>{const o=document.createElement("option");o.value=k;o.textContent=k==="combined"?"Both inboxes":k;sel.appendChild(o)});
+  sel.hidden=keys.length<2;
+  document.getElementById("mine").hidden=state.source==="mine";
+  try{useInbox(keys[0])}catch(e){err.textContent=e.message}
+}
+
+document.getElementById("loadJson").addEventListener("click",()=>loadJsonText(document.getElementById("json").value));
+document.getElementById("file").addEventListener("change",e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>loadJsonText(t))});
+document.getElementById("inbox").addEventListener("change",e=>{try{useInbox(e.target.value)}catch(x){document.getElementById("jsonErr").textContent=x.message}});
+document.getElementById("mine").addEventListener("click",()=>loadJsonText(JSON.stringify(MINE),"mine"));
+document.getElementById("drawCounts").addEventListener("click",()=>{
+  const err=document.getElementById("countErr");err.textContent="";
+  const c=Object.fromEntries(new FormData(document.getElementById("counts")));
+  try{state.links=countsToLinks(c);state.source="typed";
+    document.getElementById("srcTag").textContent="From the counts you typed";
+    document.getElementById("mine").hidden=false;render()}
+  catch(e){err.textContent=e.message}
+});
+
+(function(){
+  const ul=document.getElementById("recList");
+  DATA.summary.recommendations.forEach(r=>{const li=document.createElement("li");
+    const s=document.createElement("strong");s.textContent=r.title;const p=document.createElement("p");p.textContent=r.text;
+    const em=document.createElement("em");em.textContent="Goal: "+r.goal;li.append(s,p,em);ul.appendChild(li)});
+  document.getElementById("recsSub").textContent="Check again on "+DATA.checkAgain+".";
+})();
+loadJsonText(JSON.stringify(MINE),"mine");
+let rt;window.addEventListener("resize",()=>{clearTimeout(rt);rt=setTimeout(render,120)});
+new MutationObserver(render).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
+})();
+</script>
+</body>
+</html>

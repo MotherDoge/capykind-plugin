@@ -1,7 +1,7 @@
 {
   "name": "capykind",
-  "version": "0.1.0",
-  "description": "A party of five job search companions (Capy, Bobo, Xoxo, Fofo, Momo) plus live Capykind role search. Each companion has a distinct voice and a specialty: targeting, resumes, stories, networking.",
+  "version": "0.2.0",
+  "description": "Five job search companions (Capy, Bobo, Xoxo, Fofo, Momo), live Capykind role search, and a job search leak check that reads your Gmail and tracker without changing anything and shows where applications stop.",
   "author": {
     "name": "Capykind",
     "url": "https://capykind.com"
@@ -13,7 +13,8 @@
     "resume",
     "interview",
     "networking",
-    "careers"
+    "careers",
+    "job-tracker"
   ],
   "privacyPolicyUrl": "https://capykind.com/privacy"
 }
